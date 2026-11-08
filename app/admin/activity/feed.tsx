@@ -105,7 +105,7 @@ function useActivityFeed(playerId?: string) {
               sessionsSchema,
               "Could not load sessions",
             )
-          : Promise.resolve([] as Session[]),
+          : apiGet(user, "/sessions", sessionsSchema, "Could not load sessions"),
       ]);
       if (comparisons === null || reports === null || sessions === null) {
         throw new Error("Could not load activity");
@@ -299,10 +299,13 @@ function ReportActivityCard({
 function SessionActivityCard({
   session,
   profile,
+  gameProfile,
 }: {
   session: Session;
   profile: StudentProfile | undefined;
+  gameProfile: StudentProfile | undefined;
 }) {
+  const adminRun = session.kind === "admin" && session.game !== session.player;
   return (
     <ActivityRow
       timestamp={session.started_at}
@@ -311,14 +314,25 @@ function SessionActivityCard({
           <StudentChip
             id={session.player}
             profile={profile ?? null}
-            caption="Ran own game"
+            caption={adminRun ? "Ran a game" : "Ran own game"}
             size="lg"
           />
         </Link>
       }
     >
       <p className="text-sm text-zinc-400">
-        Tested their game during development
+        {adminRun ? (
+          <>
+            Ran{" "}
+            <GameNameLink
+              id={session.game}
+              name={null}
+              profile={gameProfile}
+            />
+          </>
+        ) : (
+          "Tested their game during development"
+        )}
         <span className="ml-2">
           <ReplayLink
             replay={replayableFromSession(session)}
@@ -367,6 +381,7 @@ export default function ActivityFeed({
         }
       } else if (entry.kind === "session") {
         ids.add(entry.session.player);
+        ids.add(entry.session.game);
       } else {
         ids.add(entry.report.session.game);
         ids.add(entry.report.session.player);
@@ -415,6 +430,7 @@ export default function ActivityFeed({
                 <SessionActivityCard
                   session={entry.session}
                   profile={profiles.data?.get(entry.session.player)}
+                  gameProfile={profiles.data?.get(entry.session.game)}
                 />
               ) : (
                 <ReportActivityCard

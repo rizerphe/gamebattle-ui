@@ -30,6 +30,7 @@ export const sessionSchema = z.object({
   player: z.string(),
   started_at: z.number(),
   recording_seconds: z.number(),
+  kind: z.enum(["test", "admin", "comparison"]).optional(),
   fairness: z
     .object({
       status: z.enum(["done", "timeout", "error"]),
@@ -287,6 +288,17 @@ export const adminStudentSchema = z.object({
   reports_received: z.number(),
   admin: z.boolean().optional().default(false),
 });
+
+export const searchHitSchema = z.object({
+  game: z.string(),
+  game_name: z.string().nullable(),
+  matches: z.array(
+    z.object({ path: z.string(), line: z.number(), text: z.string() }),
+  ),
+});
+
+export const searchHitsSchema = z.array(searchHitSchema);
+export type SearchHit = z.infer<typeof searchHitSchema>;
 
 export const adminStudentsSchema = z.array(adminStudentSchema);
 
