@@ -179,6 +179,8 @@ export const fairnessRowSchema = z.object({
   rated_at: z.number().nullable(),
   rating: z.number(),
   counted: z.boolean(),
+  /** A teacher's rating always counts, whatever the fairness verdicts say. */
+  by_teacher: z.boolean(),
   confirmed_warning: z.boolean(),
   duration: z.number().nullable(),
   status: z.enum(["done", "timeout", "error"]).nullable(),
@@ -198,6 +200,7 @@ export const ratedActivitySchema = z.object({
   rated_at: z.number().nullable(),
   rating: z.number(),
   counted: z.boolean(),
+  by_teacher: z.boolean(),
   confirmed_warning: z.boolean(),
   game_names: z.tuple([z.string().nullable(), z.string().nullable()]),
 });
@@ -280,7 +283,8 @@ export const adminStudentSchema = z.object({
   email: z.string().nullable(),
   username: z.string().nullable(),
   photo: z.string().nullable(),
-  elo: z.number().nullable(),
+  teacher_elo: z.number().nullable(),
+  student_elo: z.number().nullable(),
   place: z.number().nullable(),
   times_played: z.number(),
   comparisons_made: z.number(),
@@ -304,7 +308,10 @@ export const adminStudentsSchema = z.array(adminStudentSchema);
 
 export const leaderboardEntrySchema = z.object({
   name: z.string().nullable(),
-  score: z.number(),
+  teacher_elo: z.number().nullable(),
+  student_elo: z.number().nullable(),
+  /** Combined score on the Elo scale (1000 = average game); null when the game is not rated yet. */
+  score: z.number().nullable(),
   times_played: z.number(),
   /** The viewer's own game. Entries carry no ids. */
   own: z.boolean(),
@@ -325,7 +332,8 @@ export const statsSchema = z.object({
     .object({
       accumulation: z.number(),
       required_accumulation: z.number(),
-      elo: z.number().nullable(),
+      teacher_elo: z.number().nullable(),
+      student_elo: z.number().nullable(),
       place: z.number().nullable(),
       places: z.number(),
     })

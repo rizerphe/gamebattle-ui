@@ -255,7 +255,10 @@ export default function StudentsPage() {
                 Game
               </th>
               <th className="px-8 py-4 text-right text-sm font-medium text-zinc-400">
-                ELO
+                Teacher ELO
+              </th>
+              <th className="px-8 py-4 text-right text-sm font-medium text-zinc-400">
+                Student ELO
               </th>
               {METRIC_SORT_COLUMNS.map(({ label, key }) => (
                 <SortHeader
@@ -273,7 +276,7 @@ export default function StudentsPage() {
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-8 py-12 text-center text-zinc-500">
+                <td colSpan={8} className="px-8 py-12 text-center text-zinc-500">
                   No students match.
                 </td>
               </tr>
@@ -308,9 +311,16 @@ export default function StudentsPage() {
                       </Link>
                     </td>
                     <td className="px-8 py-4 text-right tabular-nums text-base">
-                      {row.elo != null ? (
+                      {row.teacher_elo != null ? (
+                        row.teacher_elo.toFixed(0)
+                      ) : (
+                        <span className="text-zinc-500">—</span>
+                      )}
+                    </td>
+                    <td className="px-8 py-4 text-right tabular-nums text-base">
+                      {row.student_elo != null ? (
                         <span>
-                          {row.elo.toFixed(0)}
+                          {row.student_elo.toFixed(0)}
                           {row.place != null ? (
                             <span className="ml-1.5 text-sm text-zinc-500">
                               #{row.place}

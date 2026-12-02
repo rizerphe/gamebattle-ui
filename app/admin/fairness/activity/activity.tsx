@@ -320,7 +320,7 @@ export default function Activity() {
                       <tr>
                         <th className="w-10 py-1">#</th>
                         <th>Game</th>
-                        <th className="text-right">Elo without them</th>
+                        <th className="text-right">Student Elo without them</th>
                         <th className="text-right">Change</th>
                       </tr>
                     </thead>

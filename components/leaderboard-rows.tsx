@@ -1,7 +1,7 @@
 import type { LeaderboardEntry } from "@/lib/api";
 import { gameTitle } from "@/lib/display-name";
 
-const COLUMNS = "grid grid-cols-[2rem_1fr_7.5rem_4rem] items-baseline gap-4 px-4";
+const COLUMNS = "grid grid-cols-[2rem_1fr_7.5rem_4.5rem_4.5rem] items-baseline gap-4 px-4";
 
 /** Bordered, divided table shell shared by the leaderboard page and the home preview. */
 export function Table({ children }: { children: React.ReactNode }) {
@@ -18,7 +18,8 @@ export function HeaderRow() {
       <span className="text-right">#</span>
       <span>Game</span>
       <span className="text-right">Times played</span>
-      <span className="text-right">ELO</span>
+      <span className="text-right">Teacher</span>
+      <span className="text-right">Student</span>
     </div>
   );
 }
@@ -31,6 +32,16 @@ export function EntryRow({
   entry: LeaderboardEntry;
 }) {
   const own = entry.own;
+  if (entry.score === null) {
+    return (
+      <div className={`${COLUMNS} cursor-pointer py-3 text-zinc-600 opacity-60`}>
+        <span className="text-right">-</span>
+        <span className="truncate">{gameTitle(entry.name)}</span>
+        <span className="col-span-3 text-right text-sm italic">not rated yet</span>
+      </div>
+    );
+  }
+  const elo = (value: number | null) => (value === null ? "-" : value.toFixed(0));
   return (
     <div
       className={`${COLUMNS} cursor-pointer py-3 hover:bg-green-950 ${
@@ -40,7 +51,8 @@ export function EntryRow({
       <span className="text-right tabular-nums text-green-500">{place}</span>
       <span className="truncate">{gameTitle(entry.name)}</span>
       <span className="text-right tabular-nums text-zinc-500">{entry.times_played}</span>
-      <span className="text-right tabular-nums text-green-300">{entry.score.toFixed(0)}</span>
+      <span className="text-right tabular-nums text-green-300">{elo(entry.teacher_elo)}</span>
+      <span className="text-right tabular-nums text-green-300">{elo(entry.student_elo)}</span>
     </div>
   );
 }

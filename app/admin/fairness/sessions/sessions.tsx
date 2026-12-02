@@ -108,6 +108,9 @@ function SessionItem({
               </span>
             ) : null}
             <span className="text-xs text-zinc-500">gave it {Math.round(score * 100)}%</span>
+            {row.by_teacher ? (
+              <Badge className="bg-amber-950 text-amber-300">Teacher rating (always counted)</Badge>
+            ) : null}
             {row.counted ? null : <Badge className="bg-red-950 text-red-300">Rating not counted</Badge>}
             {row.confirmed_warning ? (
               <Badge className="bg-zinc-800 text-zinc-300">Confirmed despite warning</Badge>

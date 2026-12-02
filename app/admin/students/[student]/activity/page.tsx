@@ -70,8 +70,12 @@ function StudentSummary() {
       </div>
       <dl className="flex flex-wrap gap-x-8 gap-y-3">
         <Stat
-          label="Elo"
-          value={row?.elo != null ? row.elo.toFixed(0) : dash}
+          label="Teacher Elo"
+          value={row?.teacher_elo != null ? row.teacher_elo.toFixed(0) : dash}
+        />
+        <Stat
+          label="Student Elo"
+          value={row?.student_elo != null ? row.student_elo.toFixed(0) : dash}
         />
         <Stat label="Place" value={row?.place != null ? `#${row.place}` : dash} />
         <Stat
