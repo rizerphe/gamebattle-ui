@@ -14,8 +14,8 @@ const compact = "px-5 py-4 text-lg";
 
 function Box({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex w-full max-w-lg flex-col gap-4">
-      <div className="flex flex-col gap-8 rounded-md bg-black bg-opacity-90 p-8 shadow-md shadow-black">
+    <div className="flex flex-col w-full max-w-lg gap-4">
+      <div className="flex flex-col p-8 bg-black shadow-md gap-8 rounded-md bg-opacity-90 shadow-black">
         {children}
       </div>
     </div>
@@ -41,7 +41,7 @@ function Action({
   ) : (
     <Link
       href={href}
-      className={`${classes} border-green-800 bg-green-950/50 hover:bg-green-950`}
+      className={`border-green-800 ${classes} bg-green-950/50 hover:bg-green-950`}
     >
       {title}
       <span className="text-green-400">-&gt;</span>
@@ -67,7 +67,7 @@ export default function PlayWindow() {
         void refetchPhase();
         interval = window.setInterval(() => void refetchPhase(), 1000);
       },
-      Math.max(0, nextAt * 1000 - Date.now())
+      Math.max(0, nextAt * 1000 - Date.now()),
     );
     return () => {
       window.clearTimeout(timeout);
@@ -91,7 +91,7 @@ export default function PlayWindow() {
         <Button className={compact} onClick={() => login()}>
           Log In with Google
         </Button>
-        <p className="text-center text-base text-zinc-500">
+        <p className="text-base text-center text-zinc-500">
           Use your school email to log in.
         </p>
       </Box>
@@ -101,7 +101,7 @@ export default function PlayWindow() {
   if (player && !player.allowed) {
     return (
       <Box>
-        <p role="alert" className="text-center text-lg text-red-300">
+        <p role="alert" className="text-lg text-center text-red-300">
           Your account does not have access to this service. Sign in with a
           different account, or ask an admin to add you.
         </p>
@@ -117,7 +117,10 @@ export default function PlayWindow() {
       <Box>
         <Action href="/edit" title="Develop" />
         <CodeSummary />
-        <Link href="/leaderboard" className="text-lg text-teal-400 hover:text-teal-300">
+        <Link
+          href="/leaderboard"
+          className="text-lg text-teal-400 hover:text-teal-300"
+        >
           Go to leaderboard -&gt;
         </Link>
       </Box>
@@ -130,9 +133,9 @@ export default function PlayWindow() {
     <Box>
       <Action href="/play" title="Play" disabled={!playable} />
       {player && !player.can_rate ? (
-        <p role="alert" className="text-center text-sm text-amber-300">
-          You don&apos;t have the minimum number of games to rate (a published
-          game of your own), so your ratings won&apos;t count.
+        <p role="alert" className="text-sm text-center text-amber-300">
+          You don&apos;t own a competing game, so your ratings won&apos;t count
+          towards the leaderboard.
         </p>
       ) : null}
       <CompetitionInfo />
