@@ -2,12 +2,28 @@
 
 import Link from "next/link";
 import { TimeLeft } from "@/components/countdown";
-import { EntryRow, HeaderRow, Table } from "@/components/leaderboard-rows";
+import { EntryRow, HeaderRow, SkeletonRow, Table } from "@/components/leaderboard-rows";
 import { usePhase } from "@/components/permissions";
 import { useLeaderboard, useStats } from "@/lib/use-stats";
 
 function Preview() {
-  const board = useLeaderboard().data;
+  const query = useLeaderboard();
+  const board = query.data;
+  if (query.isPending) {
+    return (
+      <div className="text-base" aria-hidden>
+        <Table>
+          <HeaderRow />
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+          <div className="px-4 py-3 pl-[3.5rem]">
+            <span className="block h-6" />
+          </div>
+        </Table>
+      </div>
+    );
+  }
   if (!board?.length) return null;
   const ownIndex = board.findIndex((e) => e.own);
   const showOwn = ownIndex > 2;
@@ -36,8 +52,22 @@ function Preview() {
 }
 
 export default function CompetitionInfo() {
-  const stats = useStats().data;
+  const query = useStats();
+  const stats = query.data;
   const review = usePhase().data?.schedule.review;
+  if (query.isPending) {
+    return (
+      <>
+        <div className="flex flex-col gap-2 text-base" aria-hidden>
+          <div className="h-2 rounded bg-zinc-800" />
+          <div className="flex h-6 items-center">
+            <span className="h-4 w-40 animate-pulse rounded bg-zinc-800" />
+          </div>
+        </div>
+        <Preview />
+      </>
+    );
+  }
   if (!stats?.competition) return null;
   const { accumulation, required_accumulation } = stats.competition;
   const done = accumulation >= required_accumulation;

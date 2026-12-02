@@ -24,6 +24,20 @@ export function HeaderRow() {
   );
 }
 
+/** Same box as a rated `EntryRow`, with bars where the text will be. */
+export function SkeletonRow() {
+  const bar = "h-4 animate-pulse self-center rounded bg-zinc-800";
+  return (
+    <div className={`${COLUMNS} py-3`} aria-hidden>
+      <span className={`${bar} w-4 justify-self-end`} />
+      <span className={`${bar} w-2/3`} />
+      <span className={`${bar} w-8 justify-self-end`} />
+      <span className={`${bar} w-8 justify-self-end`} />
+      <span className={`${bar} w-8 justify-self-end`} />
+    </div>
+  );
+}
+
 export function EntryRow({
   place,
   entry,
