@@ -28,7 +28,8 @@ export function HeaderRow() {
 export function SkeletonRow() {
   const bar = "h-4 animate-pulse self-center rounded bg-zinc-800";
   return (
-    <div className={`${COLUMNS} py-3`} aria-hidden>
+    // 1.5rem line (text-base) + py-3, as in a real row.
+    <div className={`${COLUMNS} h-12 py-3`} aria-hidden>
       <span className={`${bar} w-4 justify-self-end`} />
       <span className={`${bar} w-2/3`} />
       <span className={`${bar} w-8 justify-self-end`} />
