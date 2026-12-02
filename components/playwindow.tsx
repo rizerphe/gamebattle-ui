@@ -129,6 +129,12 @@ export default function PlayWindow() {
   return (
     <Box>
       <Action href="/play" title="Play" disabled={!playable} />
+      {player && !player.can_rate ? (
+        <p role="alert" className="text-center text-sm text-amber-300">
+          You don&apos;t have the minimum number of games to rate (a published
+          game of your own), so your ratings won&apos;t count.
+        </p>
+      ) : null}
       <CompetitionInfo />
     </Box>
   );

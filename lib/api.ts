@@ -344,6 +344,7 @@ export const playerSchema = z.object({
   id: z.string(),
   admin: z.boolean(),
   allowed: z.boolean().optional().default(true),
+  can_rate: z.boolean().optional().default(true),
 });
 
 export const studentSchema = z.object({

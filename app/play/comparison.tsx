@@ -10,6 +10,7 @@ import {
   failureDetail,
   type Comparison,
 } from "../../lib/api";
+import { usePlayer } from "@/components/permissions";
 import Game from "./game";
 import GameContainer from "./game-container";
 import { ComparisonSideTooling } from "./game-tooling";
@@ -32,6 +33,7 @@ export default function ComparisonPlay({
   onStartNext: () => Promise<Comparison | null>;
 }) {
   const [user] = useAuthState(auth);
+  const player = usePlayer().data;
   const [fullscreen, setFullscreen] = useState<0 | 1 | null>(null);
   const [score, setScore] = useState<number | null>(comparison.rating);
   const [nextLoading, setNextLoading] = useState(false);
@@ -70,6 +72,13 @@ export default function ComparisonPlay({
   };
 
   return (
+    <div className="flex flex-col flex-1 gap-2 w-full">
+      {player && !player.can_rate ? (
+        <p role="alert" className="text-center text-sm text-amber-300">
+          You were disqualified from rating: your ratings will not influence the
+          games&apos; scores.
+        </p>
+      ) : null}
     <div className="flex flex-row flex-1 gap-4 w-full">
       {([0, 1] as const).map((side) =>
         fullscreen == null || fullscreen === side ? (
@@ -90,6 +99,7 @@ export default function ComparisonPlay({
           />
         ) : null,
       )}
+    </div>
     </div>
   );
 }
