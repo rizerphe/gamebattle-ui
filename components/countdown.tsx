@@ -40,31 +40,52 @@ function useNow() {
 /** Small inline "time remaining" for a unix timestamp. */
 export function TimeLeft({ at }: { at: number }) {
   const now = useNow();
-  return <span className="font-mono tabular-nums">{format(at - now)} left</span>;
+  return (
+    <span className="font-mono tabular-nums">{format(at - now)} left</span>
+  );
 }
 
 export function Countdown({
   at,
+  login,
 }: {
   at: ReturnType<typeof nextStart>;
+  /** Shows a log-in link when given; pass null if already logged in. */
+  login: (() => void) | null;
 }) {
   const now = useNow();
 
   return (
-    <div className="flex flex-col items-center gap-4 text-center">
+    <div className="flex flex-col items-center text-center gap-4">
       <p className="text-lg text-zinc-400">
         We&apos;re getting things ready behind the scenes.
       </p>
       {at ? (
         <>
-          <span className="font-mono text-7xl font-bold tabular-nums text-zinc-100 md:text-9xl">
+          <span className="font-mono font-bold text-7xl tabular-nums text-zinc-100 md:text-9xl">
             {format(at.at - now)}
           </span>
-          <span className="text-sm text-zinc-500">until {at.label.toLowerCase()}</span>
+          <span className="text-sm text-zinc-500">
+            until {at.label.toLowerCase()}
+          </span>
         </>
       ) : (
-        <p className="text-zinc-500">The next phase has not been scheduled yet.</p>
+        <p className="text-zinc-500">
+          The next phase has not been scheduled yet.
+        </p>
       )}
+      {login ? (
+        <a
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            login();
+          }}
+          className="text-sm text-blue-500 underline hover:text-blue-400"
+        >
+          Log in
+        </a>
+      ) : null}
     </div>
   );
 }

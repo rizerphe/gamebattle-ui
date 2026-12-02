@@ -76,7 +76,12 @@ export default function PlayWindow() {
   }, [nextAt, state?.phase, refetchPhase]);
 
   if (state?.phase === "preparation") {
-    return <Countdown at={nextStart(state)} />;
+    return (
+      <Countdown
+        at={nextStart(state)}
+        login={!loading && !user ? () => void login() : null}
+      />
+    );
   }
   if (loading || !state) return null;
 
