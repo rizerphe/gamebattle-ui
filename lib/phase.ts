@@ -24,6 +24,8 @@ export const PHASES: { name: PhaseName; label: string; summary: string }[] = [
 ];
 
 export const canEdit = (phase: PhaseName) => phase === "development";
+export const canCompareAs = (phase: PhaseName, admin: boolean) =>
+  phase === "competition" || (admin && phase === "review");
 export const canCompare = (phase: PhaseName) => phase === "competition";
 /** Whether the leaderboard holds real standings yet. */
 export const hasStandings = (phase: PhaseName) =>

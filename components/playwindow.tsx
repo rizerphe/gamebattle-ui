@@ -6,7 +6,7 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import Button from "@/components/app-button";
 import CodeSummary from "@/components/code-summary";
 import CompetitionInfo from "@/components/home-stats";
-import { canCompare } from "@/lib/phase";
+import { canCompareAs } from "@/lib/phase";
 import { Countdown, nextStart } from "@/components/countdown";
 import { usePhase, usePlayer } from "@/components/permissions";
 
@@ -127,8 +127,8 @@ export default function PlayWindow() {
     );
   }
 
-  // Competition and review look the same; playing is only possible in competition.
-  const playable = canCompare(state.phase);
+  // Playing is possible in competition, and for admins in review too.
+  const playable = canCompareAs(state.phase, player?.admin ?? false);
   return (
     <Box>
       <Action href="/play" title="Play" disabled={!playable} />
