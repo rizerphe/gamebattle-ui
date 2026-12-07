@@ -5,7 +5,7 @@ import AdminTabs from "@/components/admin-tabs";
 
 const GLOBAL_ADMIN_TABS = [
   { href: "/admin/settings", label: "Settings" },
-  { href: "/admin/students", label: "Students" },
+  { href: "/admin/students", label: "Participants" },
   { href: "/admin/activity", label: "Activity" },
   { href: "/admin/search", label: "Search" },
   { href: "/admin/fairness", label: "Fairness" },

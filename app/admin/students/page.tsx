@@ -153,6 +153,8 @@ export default function StudentsPage() {
   const [query, setQuery] = useState("");
   const [filterReported, setFilterReported] = useState(false);
   const [filterComparisons, setFilterComparisons] = useState(false);
+  const [filterAdmins, setFilterAdmins] = useState(false);
+  const [filterPublished, setFilterPublished] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
@@ -181,6 +183,8 @@ export default function StudentsPage() {
       }
       if (filterReported && row.reports_received <= 5) return false;
       if (filterComparisons && row.comparisons_made >= 5) return false;
+      if (filterAdmins && !row.admin) return false;
+      if (filterPublished && !row.published) return false;
       return true;
     });
 
@@ -198,7 +202,9 @@ export default function StudentsPage() {
     });
     return list;
   }, [
+    filterAdmins,
     filterComparisons,
+    filterPublished,
     filterReported,
     needle,
     rows,
@@ -212,14 +218,14 @@ export default function StudentsPage() {
   return (
     <AdminGate
       loading={loading}
-      loadingMessage="Loading students…"
+      loadingMessage="Loading participants…"
       error={error}
     >
       <div className="flex flex-col gap-5 px-8 pt-10 pb-6 sm:flex-row sm:items-center sm:justify-between">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search students"
+          placeholder="Search participants"
           className="max-w-md bg-background shadow-none"
         />
         <div className="flex flex-wrap gap-2 text-sm">
@@ -237,6 +243,20 @@ export default function StudentsPage() {
           >
             &lt;5 comparisons
           </button>
+          <button
+            type="button"
+            onClick={() => setFilterAdmins((value) => !value)}
+            className={`rounded-full border px-3 py-1.5 transition-colors ${filterPill(filterAdmins)}`}
+          >
+            Admins only
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterPublished((value) => !value)}
+            className={`rounded-full border px-3 py-1.5 transition-colors ${filterPill(filterPublished)}`}
+          >
+            Published only
+          </button>
         </div>
       </div>
 
@@ -245,7 +265,7 @@ export default function StudentsPage() {
           <thead>
             <tr className="border-y border-zinc-900 bg-zinc-950">
               <SortHeader
-                label="Student"
+                label="Participant"
                 column="name"
                 sortKey={sortKey}
                 sortDir={sortDir}
@@ -277,7 +297,7 @@ export default function StudentsPage() {
             {visible.length === 0 ? (
               <tr>
                 <td colSpan={8} className="px-8 py-12 text-center text-zinc-500">
-                  No students match.
+                  No participants match.
                 </td>
               </tr>
             ) : (
@@ -301,6 +321,11 @@ export default function StudentsPage() {
                         {row.admin ? (
                           <span className="shrink-0 rounded border border-green-700 bg-green-950 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-green-300">
                             Admin
+                          </span>
+                        ) : null}
+                        {!row.published ? (
+                          <span className="shrink-0 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                            No game
                           </span>
                         ) : null}
                       </Link>

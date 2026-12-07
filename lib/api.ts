@@ -292,6 +292,7 @@ export const adminStudentSchema = z.object({
   reports_filed: z.number(),
   reports_received: z.number(),
   admin: z.boolean().optional().default(false),
+  published: z.boolean().optional().default(false),
 });
 
 export const searchHitSchema = z.object({
