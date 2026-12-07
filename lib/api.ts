@@ -85,6 +85,7 @@ export const comparisonPhaseSchema = z.enum([
   "running",
   "awaiting_rating",
   "rated",
+  "abandoned",
 ]);
 
 export const comparisonSideSessionSchema = z.object({

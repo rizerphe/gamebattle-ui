@@ -126,6 +126,7 @@ function formatComparisonStatus(row: ComparisonActivity) {
     return `${left}% left · ${100 - left}% right`;
   }
   if (row.phase === "awaiting_rating") return "Awaiting rating";
+  if (row.phase === "abandoned") return "Abandoned";
   return "In progress";
 }
 
