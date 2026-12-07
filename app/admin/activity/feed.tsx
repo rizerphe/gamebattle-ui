@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "@/app/firebase";
@@ -43,6 +43,15 @@ type ActivityEntry =
       key: string;
       session: Session;
     };
+
+type EventFilter = "comparisons" | "votes" | "reports" | "sessions";
+
+const EVENT_FILTERS: { id: EventFilter; label: string }[] = [
+  { id: "comparisons", label: "Comparisons" },
+  { id: "votes", label: "Comparisons with vote" },
+  { id: "reports", label: "Reports" },
+  { id: "sessions", label: "Game tests" },
+];
 
 function mergeActivity(
   comparisons: ComparisonActivity[],
@@ -353,23 +362,42 @@ export default function ActivityFeed({
   filter?: "comparisons" | "reports-filed" | "sessions";
 }) {
   const feedQuery = useActivityFeed(studentId);
+  const [selected, setSelected] = useState<Set<EventFilter>>(() => {
+    if (filter === "comparisons") return new Set<EventFilter>(["comparisons"]);
+    if (filter === "reports-filed") return new Set<EventFilter>(["reports"]);
+    if (filter === "sessions") return new Set<EventFilter>(["sessions"]);
+    return new Set<EventFilter>();
+  });
+
+  const toggleFilter = (id: EventFilter) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const entries = useMemo(() => {
     if (!feedQuery.data) return null;
-    let merged = mergeActivity(
+    const merged = mergeActivity(
       feedQuery.data.comparisons,
       feedQuery.data.reports,
       feedQuery.data.sessions,
     );
-    if (filter === "comparisons") {
-      merged = merged.filter((entry) => entry.kind === "comparison");
-    } else if (filter === "reports-filed") {
-      merged = merged.filter((entry) => entry.kind === "report");
-    } else if (filter === "sessions") {
-      merged = merged.filter((entry) => entry.kind === "session");
-    }
-    return merged;
-  }, [feedQuery.data, filter]);
+    if (selected.size === 0) return merged;
+    return merged.filter((entry) => {
+      if (entry.kind === "comparison") {
+        if (selected.has("comparisons")) return true;
+        return (
+          selected.has("votes") &&
+          entry.comparison.phase === "rated" &&
+          entry.comparison.rating !== null
+        );
+      }
+      if (entry.kind === "report") return selected.has("reports");
+      return selected.has("sessions");
+    });
+  }, [feedQuery.data, selected]);
 
   const authorIds = useMemo(() => {
     const ids = new Set<string>();
@@ -411,6 +439,30 @@ export default function ActivityFeed({
       loadingMessage="Loading activity…"
       error={error}
     >
+      <div
+        className="flex flex-wrap gap-2 border-b border-zinc-900 px-8 py-4"
+        role="group"
+        aria-label="Filter activity by event type"
+      >
+        {EVENT_FILTERS.map(({ id, label }) => {
+          const active = selected.has(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => toggleFilter(id)}
+              className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+                active
+                  ? "border-green-500 bg-green-500/10 text-green-300"
+                  : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
       {!entries || entries.length === 0 ? (
         <p className="px-8 pt-10 text-sm text-zinc-500">No activity yet.</p>
       ) : (
