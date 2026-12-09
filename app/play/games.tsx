@@ -1,12 +1,15 @@
 "use client";
+import { API_ROUTE } from "@/lib/api-route";
 import { auth } from "../firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useState, useRef } from "react";
+import { toast } from "sonner";
 import GameContainer from "./game-container";
 import Game from "./game";
 import SessionGameTooling from "./game-tooling";
-import { playerSessionSchema } from "@/lib/api";
+import { failureDetail, playerSessionSchema } from "@/lib/api";
 import { apiGet } from "@/lib/fetch";
 
 export function useSession(session_id: string) {
@@ -36,10 +39,39 @@ function GameBox({
   toggleFullscreen: () => void;
   restartHref: string;
 }) {
+  const [user] = useAuthState(auth);
+  const router = useRouter();
   const ref = useRef<HTMLDivElement | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
   const [gameRunning, setGameRunning] = useState<boolean>(true);
   const [restarting, setRestarting] = useState<boolean>(false);
+
+  const restart = async () => {
+    if (restarting) return;
+    if (!user) {
+      toast("Sign in to restart");
+      return;
+    }
+    setRestarting(true);
+    try {
+      const response = await fetch(`${API_ROUTE}/sessions/${session_id}/restart`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+      });
+      if (!response.ok) {
+        toast(await failureDetail(response, "Could not restart"));
+        setRestarting(false);
+        return;
+      }
+      const created = playerSessionSchema.parse(await response.json());
+      router.replace(restartHref.replace("{id}", created.id));
+    } catch (error) {
+      console.error(error);
+      toast("Could not restart");
+      setRestarting(false);
+    }
+  };
+  const onRestart = () => void restart();
 
   return (
     <div
@@ -57,12 +89,11 @@ function GameBox({
         name={name}
         tooling={
           <>
-            <SessionGameTooling session_id={session_id}
-              setGameRunning={setGameRunning}
+            <SessionGameTooling
+              session_id={session_id}
               restarting={restarting}
-              setRestarting={setRestarting}
+              onRestart={onRestart}
               toggleFullscreen={toggleFullscreen}
-              restartHref={restartHref}
             />
             {connected || !gameRunning ? null : (
               <span className="font-bold text-red-600">connecting...</span>
@@ -73,13 +104,13 @@ function GameBox({
         key={game}
       >
         <Game
-          key={session_id} session_id={session_id}
+          key={session_id}
+          session_id={session_id}
           setConnected={setConnected}
           inputRef={ref}
-          gameRunning={gameRunning}
-          setGameRunning={(running: boolean) => {
-            if (!restarting) setGameRunning(running);
-          }}
+          setGameRunning={setGameRunning}
+          restarting={restarting}
+          onRestart={onRestart}
         />
       </GameContainer>
     </div>

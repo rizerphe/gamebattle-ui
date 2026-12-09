@@ -34,30 +34,32 @@ export function GameText({
   );
 }
 
-export type GameFinishKind = "running" | "exited" | "terminated";
+// This reason is also stored in recordings and replayed on attach.
+const TIMEOUT_REASON = "the time limit was reached";
 
 export default function Game({
   session_id,
   setConnected,
   inputRef,
-  gameRunning,
   setGameRunning,
-  onFinishKind,
   onGenuineExit,
+  restarting,
+  onRestart,
 }: {
   session_id: string;
   setConnected: (connected: boolean) => void;
   inputRef: React.RefObject<HTMLDivElement>;
-  gameRunning: boolean;
   setGameRunning: (running: boolean) => void;
-  onFinishKind?: (kind: GameFinishKind) => void;
   onGenuineExit?: () => void;
+  restarting: boolean;
+  onRestart: () => void;
 }) {
   const senderRef = useRef<(data: string) => any | null>(null);
   const clearerRef = useRef<() => void | null>(null);
 
   const [user] = useAuthState(auth);
   const [ticket, setTicket] = useState<string | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
   const [nextMessage, setNextMessage] = useState<string | null>(null);
   const [newSize, setNewSize] = useState<{ cols: number; rows: number } | null>(
     null
@@ -86,19 +88,16 @@ export default function Game({
         const message = JSON.parse(e.data);
         if (message.type === "stdout") {
           setGameRunning(true);
-          onFinishKind?.("running");
           senderRef.current?.(message.data);
         } else if (message.type === "checkpoint") {
           setGameRunning(true);
-          onFinishKind?.("running");
           senderRef.current?.(message.state);
         } else if (message.type === "process-exited") {
           setGameRunning(false);
-          onFinishKind?.("exited");
           onGenuineExit?.();
         } else if (message.type === "process-terminated") {
           setGameRunning(false);
-          onFinishKind?.("terminated");
+          setTimedOut(message.reason === TIMEOUT_REASON);
         }
       },
     },
@@ -150,12 +149,32 @@ export default function Game({
   }, [user, session_id]);
 
   return (
-    <GameText
-      send={(input: string) => setNextMessage(input)}
-      resize={(cols: number, rows: number) => setNewSize({ cols, rows })}
-      senderRef={senderRef}
-      clearRef={clearerRef}
-      inputRef={inputRef}
-    />
+    <>
+      {timedOut && (
+        <div className="mx-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-md border border-red-800 bg-red-950 px-3 py-2 text-sm text-red-100">
+          <p role="alert">
+            <strong>Game timed out.</strong> It reached its time limit and stopped.
+          </p>
+          <button
+            type="button"
+            className="rounded border border-red-400 px-3 py-1 font-semibold hover:bg-red-900 disabled:opacity-60"
+            disabled={restarting}
+            onClick={(event) => {
+              event.stopPropagation();
+              onRestart();
+            }}
+          >
+            {restarting ? "Restarting…" : "Restart game"}
+          </button>
+        </div>
+      )}
+      <GameText
+        send={(input: string) => setNextMessage(input)}
+        resize={(cols: number, rows: number) => setNewSize({ cols, rows })}
+        senderRef={senderRef}
+        clearRef={clearerRef}
+        inputRef={inputRef}
+      />
+    </>
   );
 }

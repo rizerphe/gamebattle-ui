@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import {
   comparisonSchema,
   failureDetail,
-  playerSessionSchema,
   type Comparison,
 } from "../../lib/api";
 
@@ -27,16 +26,23 @@ const ROUND = "rounded-full p-3 aspect-square bg-transparent hover:bg-black";
 function IconButton({
   label,
   onClick,
+  disabled,
   className = ROUND,
   children,
 }: {
   label: string;
   onClick: () => void;
+  disabled?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" className={`relative group ${className}`} onClick={onClick}>
+    <button
+      type="button"
+      className={`relative group ${className}`}
+      onClick={onClick}
+      disabled={disabled}
+    >
       {children}
       <span className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded bg-zinc-200 px-2 py-1 text-xs font-bold text-black opacity-0 transition duration-300 group-hover:opacity-100">
         {label}
@@ -61,7 +67,7 @@ function RestartButton({
   onRestart: () => void;
 }) {
   return (
-    <IconButton label="Restart game" onClick={() => !restarting && onRestart()}>
+    <IconButton label="Restart game" onClick={onRestart} disabled={restarting}>
       <VscRefresh
         className={`${restarting ? "animate-spin" : ""} text-xl text-zinc-200 group-hover:text-zinc-400`}
       />
@@ -536,18 +542,14 @@ export function ComparisonSideTooling({
 
 export default function SessionGameTooling({
   session_id,
-  setGameRunning,
   restarting,
-  setRestarting,
+  onRestart,
   toggleFullscreen,
-  restartHref,
 }: {
   session_id: string;
-  setGameRunning: (running: boolean) => void;
   restarting: boolean;
-  setRestarting: (restarting: boolean) => void;
+  onRestart: () => void;
   toggleFullscreen: () => void;
-  restartHref: string;
 }) {
   const [user] = useAuthState(auth);
   const router = useRouter();
@@ -558,35 +560,6 @@ export default function SessionGameTooling({
   useEffect(() => {
     if (redirectAfterReport) router.push("/play");
   }, [redirectAfterReport, router]);
-
-  const restartGame = async () => {
-    if (!user) {
-      toast("Sign in to restart");
-      return;
-    }
-    setRestarting(true);
-    setGameRunning(true);
-    try {
-      const response = await fetch(
-        `${API_ROUTE}/sessions/${session_id}/restart`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-        },
-      );
-      if (!response.ok) {
-        toast(await failureDetail(response, "Could not restart"));
-        setRestarting(false);
-        return;
-      }
-      const created = playerSessionSchema.parse(await response.json());
-      router.replace(restartHref.replace("{id}", created.id));
-    } catch (error) {
-      console.error(error);
-      toast("Could not restart");
-      setRestarting(false);
-    }
-  };
 
   const reportGame = async (
     shortReason: "unclear" | "buggy" | "other",
@@ -636,7 +609,7 @@ export default function SessionGameTooling({
   return (
     <>
       <FullscreenButton toggleFullscreen={toggleFullscreen} />
-      <RestartButton restarting={restarting} onRestart={() => void restartGame()} />
+      <RestartButton restarting={restarting} onRestart={onRestart} />
       <ReportButton onClick={() => setReportOpen(true)} />
       <ReportModal
         isOpen={reportOpen}

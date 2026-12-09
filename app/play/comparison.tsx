@@ -15,8 +15,6 @@ import Game from "./game";
 import GameContainer from "./game-container";
 import { ComparisonSideTooling } from "./game-tooling";
 
-type FinishKind = "running" | "exited" | "terminated";
-
 function sideLabel(comparison: Comparison, side: 0 | 1) {
   const name = comparison.game_names[side]?.trim();
   if (name) return name;
@@ -141,19 +139,13 @@ function Side({
   const [restarting, setRestarting] = useState(false);
   const sessionId = currentSession(comparison, side);
 
-  useEffect(() => {
-    setRunning(true);
-    setConnected(false);
-    setRestarting(false);
-  }, [sessionId]);
-
   const restart = async () => {
+    if (restarting) return;
     if (!user) {
       toast("Sign in to restart");
       return;
     }
     setRestarting(true);
-    setRunning(true);
     try {
       const response = await fetch(
         `${API_ROUTE}/comparisons/${comparison.id}/sides/${side}/restart`,
@@ -164,18 +156,17 @@ function Side({
       );
       if (!response.ok) {
         toast(await failureDetail(response, "Could not restart"));
-        setRestarting(false);
         return;
       }
       onComparison(comparisonSchema.parse(await response.json()));
-      setConnected(false);
-      setRestarting(false);
     } catch (error) {
       console.error(error);
       toast("Could not restart");
+    } finally {
       setRestarting(false);
     }
   };
+  const onRestart = () => void restart();
 
   return (
     <div
@@ -196,7 +187,7 @@ function Side({
               onScore={onScore}
               onComparison={onComparison}
               restarting={restarting}
-              onRestart={() => void restart()}
+              onRestart={onRestart}
               toggleFullscreen={toggleFullscreen}
               onNextComparison={onNextComparison}
               nextLoading={nextLoading}
@@ -208,17 +199,14 @@ function Side({
         }
       >
         <Game
-          key={sessionId} session_id={sessionId}
+          key={sessionId}
+          session_id={sessionId}
           setConnected={setConnected}
           inputRef={ref}
-          gameRunning={running}
-          setGameRunning={(next) => {
-            if (!restarting) setRunning(next);
-          }}
-          onFinishKind={(kind: FinishKind) => {
-            if (kind !== "running") setRunning(false);
-          }}
+          setGameRunning={setRunning}
           onGenuineExit={onRefreshComparison}
+          restarting={restarting}
+          onRestart={onRestart}
         />
       </GameContainer>
     </div>

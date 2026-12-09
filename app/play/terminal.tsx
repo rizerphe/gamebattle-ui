@@ -89,8 +89,8 @@ export default function TerminalComponent({
   }, []);
 
   return (
-    <div className="p-4 h-full">
-      <div ref={terminalRef} className="h-full" />
+    <div className="flex flex-1 min-h-0 flex-col p-4">
+      <div ref={terminalRef} className="flex-1 min-h-0" />
       <style>
         {`
         /* I know this is a lazy solution, but I genuinely cba

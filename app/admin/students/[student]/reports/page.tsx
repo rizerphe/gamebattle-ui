@@ -7,12 +7,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "@/app/firebase";
 import { AdminGate } from "@/components/auth-gate";
+import CsvDownload from "@/components/csv-download";
 import { CredibilityBadge, ReasonBadge } from "@/components/reason-badge";
 import { SessionRecording } from "@/components/session-recording";
 import { StudentChip } from "@/components/student-chip";
 import { useAuthorProfiles } from "@/lib/use-author-profiles";
 import { apiGet } from "@/lib/fetch";
-import { reportsSchema, type Report } from "@/lib/api";
+import { REPORT_REASON_LABELS, reportsSchema, type Report } from "@/lib/api";
+import { csvTimestamp } from "@/lib/csv";
+import { studentLabels } from "@/lib/display-name";
 import { useStudentAdmin } from "../student-admin-context";
 
 function useGameReports(gameId: string, enabled: boolean) {
@@ -90,6 +93,28 @@ function ReportsContent() {
       loadingMessage="Loading reports…"
       error={loadError}
     >
+      <CsvDownload
+        className="mb-2 self-end"
+        filename={`reports-${studentId}.csv`}
+        headers={[
+          "Report ID", "Time (UTC)", "Reporter ID", "Reporter", "Game ID", "Session ID",
+          "Reason", "Written reason", "Credibility status", "Credible", "Credibility explanation",
+        ]}
+        rows={ordered}
+        toRow={(item) => [
+          item.id,
+          csvTimestamp(item.timestamp),
+          item.session.player,
+          studentLabels(profiles.data?.get(item.session.player), null, item.session.player).primary,
+          item.session.game,
+          item.session.id,
+          REPORT_REASON_LABELS[item.short_reason],
+          item.reason,
+          item.credibility?.status,
+          item.credibility?.credible,
+          item.credibility?.reason,
+        ]}
+      />
       {!reports || reports.length === 0 ? (
         <p className="px-4 text-sm text-zinc-500">
           Nobody reported their game yet.

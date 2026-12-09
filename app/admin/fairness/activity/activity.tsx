@@ -12,9 +12,11 @@ import {
   type RatedActivity,
 } from "@/lib/api";
 import { apiGet, apiPost } from "@/lib/fetch";
+import { csvTimestamp } from "@/lib/csv";
 import { studentLabels } from "@/lib/display-name";
 import { useAuthorProfiles } from "@/lib/use-author-profiles";
 import { AdminGate } from "@/components/auth-gate";
+import CsvDownload from "@/components/csv-download";
 
 type Granularity = "minute" | "hour" | "day" | "week";
 
@@ -176,7 +178,7 @@ export default function Activity() {
       return next;
     });
 
-  const selectedNames = named.filter((voter) => selected.has(voter.id)).map((voter) => voter.name);
+  const selectedNames = named.filter((voter) => deferredSelected.has(voter.id)).map((voter) => voter.name);
   const selectedLabel =
     selectedNames.length === 0
       ? null
@@ -250,7 +252,7 @@ export default function Activity() {
                     Include ratings that did not count ({uncounted})
                   </Toggle>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {(Object.keys(BUCKET_SECONDS) as Granularity[]).map((option) => (
                     <button
                       key={option}
@@ -265,6 +267,19 @@ export default function Activity() {
                       {option}
                     </button>
                   ))}
+                  <CsvDownload
+                    className="ml-2"
+                    filename="fairness-activity.csv"
+                    headers={[
+                      "Bucket start (UTC)", "Granularity", "Everyone",
+                      ...(selectedNames.length ? [`Selected: ${selectedNames.join(", ")}`] : []),
+                    ]}
+                    rows={chart}
+                    toRow={(bucket) => [
+                      csvTimestamp(bucket.time), deferredGranularity, bucket.all,
+                      ...(selectedNames.length ? [bucket.selected] : []),
+                    ]}
+                  />
                 </div>
               </div>
             </div>

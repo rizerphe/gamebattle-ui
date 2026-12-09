@@ -286,6 +286,7 @@ export const adminStudentSchema = z.object({
   photo: z.string().nullable(),
   teacher_elo: z.number().nullable(),
   student_elo: z.number().nullable(),
+  score: z.number().nullish().transform((score) => score ?? null),
   place: z.number().nullable(),
   times_played: z.number(),
   comparisons_made: z.number(),

@@ -13,16 +13,18 @@ import {
 import { gameTitle, studentLabels } from "@/lib/display-name";
 import { apiGet } from "@/lib/fetch";
 import { AdminGate } from "@/components/auth-gate";
+import CsvDownload from "@/components/csv-download";
 import { StudentChip } from "@/components/student-chip";
 
 type SortKey =
   | "name"
+  | "score"
   | "reports_received"
   | "reports_filed"
   | "times_played"
   | "comparisons_made";
 
-const METRIC_SORT_COLUMNS: { label: string; key: SortKey }[] = [
+const METRIC_SORT_COLUMNS: { label: string; key: Exclude<SortKey, "name" | "score"> }[] = [
   { label: "Reports received", key: "reports_received" },
   { label: "Reports filed", key: "reports_filed" },
   { label: "Times rated", key: "times_played" },
@@ -155,6 +157,7 @@ export default function StudentsPage() {
   const [filterComparisons, setFilterComparisons] = useState(false);
   const [filterAdmins, setFilterAdmins] = useState(false);
   const [filterPublished, setFilterPublished] = useState(false);
+  const [filterLeaderboard, setFilterLeaderboard] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
@@ -185,6 +188,7 @@ export default function StudentsPage() {
       if (filterComparisons && row.comparisons_made >= 5) return false;
       if (filterAdmins && !row.admin) return false;
       if (filterPublished && !row.published) return false;
+      if (filterLeaderboard && !row.published && row.score === null) return false;
       return true;
     });
 
@@ -195,6 +199,17 @@ export default function StudentsPage() {
         const nameB = studentLabels(chipProfile(b), b.game_name, b.id).primary.toLowerCase();
         return nameA.localeCompare(nameB) * dir;
       }
+      if (sortKey === "score") {
+        if (a.score !== null && b.score !== null) {
+          return (a.score - b.score) * dir || (a.place ?? 0) - (b.place ?? 0);
+        }
+        if (a.score !== null) return -1;
+        if (b.score !== null) return 1;
+        const aName = a.game_name ?? "";
+        const bName = b.game_name ?? "";
+        if (aName !== bName) return aName < bName ? -1 : 1;
+        return a.id.localeCompare(b.id);
+      }
       const av = a[sortKey];
       const bv = b[sortKey];
       if (av !== bv) return (av - bv) * dir;
@@ -204,6 +219,7 @@ export default function StudentsPage() {
   }, [
     filterAdmins,
     filterComparisons,
+    filterLeaderboard,
     filterPublished,
     filterReported,
     needle,
@@ -257,6 +273,36 @@ export default function StudentsPage() {
           >
             Published only
           </button>
+          <button
+            type="button"
+            aria-pressed={filterLeaderboard}
+            onClick={() => setFilterLeaderboard((value) => !value)}
+            className={`rounded-full border px-3 py-1.5 transition-colors ${filterPill(filterLeaderboard)}`}
+          >
+            Leaderboard only
+          </button>
+          <CsvDownload
+            filename="participants.csv"
+            headers={[
+              "Participant ID", "Participant", "Email", "Game", "Admin", "Published",
+              "Teacher Elo", "Student Elo", "Leaderboard score", "Place",
+              ...METRIC_SORT_COLUMNS.map(({ label }) => label),
+            ]}
+            rows={visible}
+            toRow={(row) => [
+              row.id,
+              studentLabels(chipProfile(row), row.game_name, row.id).primary,
+              row.email,
+              gameTitle(row.game_name),
+              row.admin,
+              row.published,
+              row.teacher_elo,
+              row.student_elo,
+              row.score,
+              row.place,
+              ...METRIC_SORT_COLUMNS.map(({ key }) => row[key]),
+            ]}
+          />
         </div>
       </div>
 
@@ -280,6 +326,14 @@ export default function StudentsPage() {
               <th className="px-8 py-4 text-right text-sm font-medium text-zinc-400">
                 Student ELO
               </th>
+              <SortHeader
+                label="Leaderboard score"
+                column="score"
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onSort={toggleSort}
+                align="right"
+              />
               {METRIC_SORT_COLUMNS.map(({ label, key }) => (
                 <SortHeader
                   key={key}
@@ -296,7 +350,7 @@ export default function StudentsPage() {
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-8 py-12 text-center text-zinc-500">
+                <td colSpan={9} className="px-8 py-12 text-center text-zinc-500">
                   No participants match.
                 </td>
               </tr>
@@ -344,8 +398,15 @@ export default function StudentsPage() {
                     </td>
                     <td className="px-8 py-4 text-right tabular-nums text-base">
                       {row.student_elo != null ? (
-                        <span>
-                          {row.student_elo.toFixed(0)}
+                        row.student_elo.toFixed(0)
+                      ) : (
+                        <span className="text-zinc-500">—</span>
+                      )}
+                    </td>
+                    <td className="px-8 py-4 text-right tabular-nums text-base">
+                      {row.score !== null ? (
+                        <span title={String(row.score)}>
+                          {row.score.toFixed(2)}
                           {row.place != null ? (
                             <span className="ml-1.5 text-sm text-zinc-500">
                               #{row.place}

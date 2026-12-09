@@ -14,9 +14,11 @@ import {
   type Snapshot,
 } from "../../../../../lib/api";
 import { usePlayer } from "@/components/permissions";
+import CsvDownload from "@/components/csv-download";
 import LiveEditWarning from "@/components/live-edit-warning";
 import { StudentChip } from "@/components/student-chip";
 import { API_ROUTE } from "@/lib/api-route";
+import { csvTimestamp } from "@/lib/csv";
 import { detailFromBody } from "../../../../../lib/api";
 import { apiGet } from "@/lib/fetch";
 import { useAuthorProfiles } from "@/lib/use-author-profiles";
@@ -522,6 +524,27 @@ export default function StudentDevelopmentPage() {
                 ? "Hide drafts"
                 : `Show drafts${quietCount ? ` (${quietCount})` : ""}`}
             </button>
+          </div>
+          <div className="shrink-0 border-b border-zinc-800 px-3 py-1.5">
+            <CsvDownload
+              filename={`development-history-${gameId}.csv`}
+              title="Downloads the loaded history, respecting the draft filter"
+              headers={[
+                "Snapshot ID", "Parent ID", "Time (UTC)", "Author ID",
+                "Summary", "Reason", "Published", "Latest",
+              ]}
+              rows={visible}
+              toRow={(snapshot) => [
+                snapshot.id,
+                snapshot.parent_id,
+                csvTimestamp(snapshot.timestamp),
+                snapshot.author,
+                entrySummary(snapshot, snapshot.parent_id ? byId.get(snapshot.parent_id) : undefined),
+                snapshot.reason,
+                publishedQuery.isSuccess ? snapshot.id === publishedId : null,
+                snapshot.id === latest?.id,
+              ]}
+            />
           </div>
           <PublicationControls
             gameId={gameId}

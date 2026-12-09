@@ -12,9 +12,12 @@ import {
   type FairnessVerdict,
 } from "@/lib/api";
 import { apiGet, apiSend } from "@/lib/fetch";
+import { csvTimestamp } from "@/lib/csv";
+import { studentLabels } from "@/lib/display-name";
 import { formatRecordingDuration } from "@/lib/replay";
 import { useAuthorProfiles } from "@/lib/use-author-profiles";
 import { AdminGate } from "@/components/auth-gate";
+import CsvDownload from "@/components/csv-download";
 import { SessionRecording } from "@/components/session-recording";
 import { StudentChip } from "@/components/student-chip";
 
@@ -260,11 +263,46 @@ export default function Sessions() {
       >
         {layout ? (
           <>
-            <p className="px-6 py-3 text-xs text-zinc-500">
-              Only sessions that can still change a rating are shown. Changes apply right away, but
-              rows stay where they are until you refresh.
-              {status.data?.model ? ` Model: ${status.data.model}.` : ""}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
+              <p className="text-xs text-zinc-500">
+                Only sessions that can still change a rating are shown. Changes apply right away, but
+                rows stay where they are until you refresh.
+                {status.data?.model ? ` Model: ${status.data.model}.` : ""}
+              </p>
+              <CsvDownload
+                filename="fairness-sessions.csv"
+                headers={[
+                  "Session ID", "Comparison ID", "Rater ID", "Rater", "Game ID", "Game",
+                  "Started (UTC)", "Rated (UTC)", "Game rating (0–1)", "Played (seconds)",
+                  "Teacher rating", "Counted", "Confirmed warning", "AI status",
+                  "AI verdict", "AI reason", "Override", "Effective verdict",
+                ]}
+                rows={[...layout.verified, ...layout.flagged].flatMap((id) => {
+                  const row = byId.get(id);
+                  return row ? [row] : [];
+                })}
+                toRow={(row) => [
+                  row.session_id,
+                  row.comparison_id,
+                  row.voter,
+                  studentLabels(profiles?.get(row.voter) ?? { email: row.voter_email, username: null }, null, row.voter).primary,
+                  row.game_id,
+                  row.game_name,
+                  csvTimestamp(row.started_at),
+                  csvTimestamp(row.rated_at),
+                  row.side === 0 ? row.rating : 1 - row.rating,
+                  row.duration,
+                  row.by_teacher,
+                  row.counted,
+                  row.confirmed_warning,
+                  row.status,
+                  row.verdict,
+                  row.reason,
+                  row.override,
+                  row.effective,
+                ]}
+              />
+            </div>
             {layout.verified.length > 0 ? (
               <details className="border-y border-zinc-900">
                 <summary className="cursor-pointer px-6 py-3 text-sm font-bold text-zinc-300">

@@ -13,10 +13,13 @@ import {
   sessionSchema,
 } from "@/lib/api";
 import type { z } from "zod";
+import { csvTimestamp } from "@/lib/csv";
+import { studentLabels } from "@/lib/display-name";
 import { formatRecordingDuration } from "@/lib/replay";
 import { UUID } from "@/lib/ids";
 import { apiGet } from "@/lib/fetch";
 import { useAuthorProfiles } from "@/lib/use-author-profiles";
+import CsvDownload from "@/components/csv-download";
 import { SessionRecording } from "@/components/session-recording";
 import { StudentChip } from "@/components/student-chip";
 
@@ -135,9 +138,37 @@ export default function ReplayPage({
         >
           ← Students
         </Link>
-        <h1 className="text-2xl font-bold text-green-300">
-          {gameQuery.data?.name ?? "Session"}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-green-300">
+            {gameQuery.data?.name ?? "Session"}
+          </h1>
+          <CsvDownload
+            filename={`session-${session.id}.csv`}
+            title="Downloads the session summary and fairness result"
+            headers={[
+              "Session ID", "Game ID", "Game", "Player ID", "Player", "Started (UTC)",
+              "Recording (seconds)", "Session type", "AI status", "AI verdict",
+              "AI reason", "Played (seconds)", "Override", "Reports",
+            ]}
+            rows={[session]}
+            toRow={(row) => [
+              row.id,
+              row.game,
+              gameQuery.data?.name,
+              row.player,
+              studentLabels(playerProfiles.data?.get(row.player), null, row.player).primary,
+              csvTimestamp(row.started_at),
+              row.recording_seconds,
+              row.kind,
+              row.fairness?.status,
+              row.fairness?.verdict,
+              row.fairness?.reason,
+              row.fairness?.duration,
+              row.fairness_override,
+              reportsQuery.data?.length,
+            ]}
+          />
+        </div>
         <div className="flex items-center gap-4 text-sm text-zinc-400">
           <Link href={`/admin/students/${session.player}`} className="hover:opacity-80">
             <StudentChip

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthState } from "react-firebase-hooks/auth";
+import CsvDownload from "@/components/csv-download";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/app/firebase";
 import { searchHitsSchema } from "@/lib/api";
@@ -58,6 +59,8 @@ export default function SearchPage() {
   const profiles = useAuthorProfiles(
     (hits ?? []).map((hit) => hit.game).sort(),
   );
+  const participant = (hit: { game: string; game_name: string | null }) =>
+    studentLabels(profiles.data?.get(hit.game), hit.game_name, hit.game).primary;
 
   const error =
     search.error instanceof Error ? search.error.message : null;
@@ -65,13 +68,25 @@ export default function SearchPage() {
   return (
     <AdminGate loading={false} loadingMessage="Loading…" error={null}>
       <div className="px-8 pt-10 pb-6">
-        <Input
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder="Search the code of every game"
-          className="max-w-md bg-background shadow-none"
-          autoFocus
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Input
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="Search the code of every game"
+            className="max-w-md bg-background shadow-none"
+            autoFocus
+          />
+          <CsvDownload
+            filename="search-results.csv"
+            headers={["Game ID", "Participant", "Game", "Path", "Line", "Match"]}
+            rows={input.trim() === query
+              ? (hits ?? []).flatMap((hit) => hit.matches.map((match) => ({ hit, match })))
+              : []}
+            toRow={({ hit, match }) => [
+              hit.game, participant(hit), gameTitle(hit.game_name), match.path, match.line, match.text,
+            ]}
+          />
+        </div>
         <p className="mt-2 text-xs text-zinc-500">
           Case-insensitive, over each game&apos;s latest saved files. At least
           two characters.
@@ -86,11 +101,6 @@ export default function SearchPage() {
       ) : null}
       <ol className="w-full">
         {(hits ?? []).map((hit, index) => {
-          const label = studentLabels(
-            profiles.data?.get(hit.game),
-            hit.game_name,
-            hit.game,
-          ).primary;
           return (
             <li
               key={hit.game}
@@ -102,7 +112,7 @@ export default function SearchPage() {
                 href={`/admin/students/${hit.game}`}
                 className="font-medium text-zinc-200 hover:text-green-300"
               >
-                {label}
+                {participant(hit)}
               </Link>
               <span className="ml-2 text-sm text-zinc-500">
                 {gameTitle(hit.game_name)}

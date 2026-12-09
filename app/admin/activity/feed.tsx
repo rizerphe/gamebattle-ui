@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "@/app/firebase";
 import {
+  REPORT_REASON_LABELS,
   comparisonsActivitySchema,
   reportsSchema,
   sessionsSchema,
@@ -15,11 +16,13 @@ import {
   type Session,
   type StudentProfile,
 } from "@/lib/api";
+import { csvTimestamp } from "@/lib/csv";
 import { studentLabels } from "@/lib/display-name";
 import { replayableFromSession, replayableFromSide } from "@/lib/replay";
 import { apiGet } from "@/lib/fetch";
 import ReplayLink from "@/components/replay-link";
 import { AdminGate } from "@/components/auth-gate";
+import CsvDownload from "@/components/csv-download";
 import { CredibilityBadge, ReasonBadge } from "@/components/reason-badge";
 import { StudentChip } from "@/components/student-chip";
 import { useAuthorProfiles } from "@/lib/use-author-profiles";
@@ -211,6 +214,36 @@ function voterChipProfile(
     return { email: fallbackEmail.trim(), username: null, photo: null };
   }
   return null;
+}
+
+function activityCsvRow(
+  entry: ActivityEntry,
+  profiles: Map<string, StudentProfile> | undefined,
+) {
+  const at = entry.at > 0 ? csvTimestamp(entry.at) : "";
+  const label = (id: string, name?: string | null, email?: string | null) =>
+    studentLabels(voterChipProfile(profiles?.get(id), email), name, id).primary;
+  if (entry.kind === "comparison") {
+    const row = entry.comparison;
+    return [
+      at, "Comparison", row.id, row.player, label(row.player, null, row.voter_email),
+      row.game_ids[0], row.game_names[0], row.game_ids[1], row.game_names[1],
+      row.phase, row.rating, null, null, row.sessions.flat().join(" "),
+    ];
+  }
+  if (entry.kind === "report") {
+    const { report } = entry;
+    const { player, game } = report.session;
+    return [
+      at, "Report", report.id, player, label(player), game, null, null, null,
+      null, null, REPORT_REASON_LABELS[report.short_reason], report.reason, report.session.id,
+    ];
+  }
+  const { session } = entry;
+  return [
+    at, "Game test", session.id, session.player, label(session.player),
+    session.game, null, null, null, null, null, null, null, session.id,
+  ];
 }
 
 function ComparisonActivityCard({
@@ -462,6 +495,17 @@ export default function ActivityFeed({
             </button>
           );
         })}
+        <CsvDownload
+          className="ml-auto"
+          filename={studentId ? `activity-${studentId}.csv` : "activity.csv"}
+          headers={[
+            "Time (UTC)", "Event", "Event ID", "Player ID", "Player",
+            "Game ID", "Game", "Other game ID", "Other game",
+            "Comparison status", "Left rating (0–1)", "Report reason", "Report comment", "Session IDs",
+          ]}
+          rows={entries ?? []}
+          toRow={(entry) => activityCsvRow(entry, profiles.data)}
+        />
       </div>
       {!entries || entries.length === 0 ? (
         <p className="px-8 pt-10 text-sm text-zinc-500">No activity yet.</p>

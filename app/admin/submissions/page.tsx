@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAuthState } from "react-firebase-hooks/auth";
+import CsvDownload from "@/components/csv-download";
 import { Button } from "@/components/ui/button";
 import { auth } from "../../firebase";
 import { API_ROUTE } from "@/lib/api-route";
@@ -161,13 +162,21 @@ function Result({ result }: { result: SubmissionResult }) {
   const unlinkedIds = new Set(result.unlinked.map((game) => game.game_id));
   return (
     <div className="mt-10">
-      <p className="text-sm text-zinc-100">
-        Submitted {result.games.length}{" "}
-        {result.games.length === 1 ? "game" : "games"}.
-        {result.unlinked.length === 0
-          ? " Every address matched a Firebase account."
-          : ` ${result.unlinked.length} did not match an account and were assigned their own ids.`}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-zinc-100">
+          Submitted {result.games.length}{" "}
+          {result.games.length === 1 ? "game" : "games"}.
+          {result.unlinked.length === 0
+            ? " Every address matched a Firebase account."
+            : ` ${result.unlinked.length} did not match an account and were assigned their own ids.`}
+        </p>
+        <CsvDownload
+          filename="submission-results.csv"
+          headers={["Game ID", "Game", "Email", "Linked"]}
+          rows={result.games}
+          toRow={(game) => [game.game_id, game.name, game.email, !unlinkedIds.has(game.game_id)]}
+        />
+      </div>
       <ul className="mt-6">
         {result.games.map((game) => (
           <li key={game.game_id} className="pb-4">
